@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hybrid Explosive</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Hybrid">
+<meta name="theme-color" content="#0e0e0e">
+<script src="lib/sql-wasm.js"></script>
+</head>
+<body>
+<header id="top"><h1 id="title">Hybrid Explosive</h1>
+  <button id="more" aria-label="Więcej" aria-haspopup="menu" aria-expanded="false">⋮</button>
+  <nav id="menu" role="menu" hidden><a role="menuitem" href="#historia">Historia</a><a role="menuitem" href="#instrukcja">Instrukcja</a><a role="menuitem" href="#ustawienia">Ustawienia</a></nav>
+</header>
+<main id="app"></main>
+<nav id="tabs" aria-label="Główne">
+  <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+  <a href="#trening"><svg viewBox="0 0 24 24"><path d="M2 12h20M6 6v12M18 6v12M3.5 9v6M20.5 9v6"/></svg>Trening</a>
+  <a href="#plan"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"/></svg>Plan</a>
+  <a href="#testy"><svg viewBox="0 0 24 24"><path d="M12 7a7 7 0 100 14 7 7 0 000-14zM12 14V10M9.5 3h5M12 3v4"/></svg>Testy</a>
+</nav>
+<div id="toast" role="status" hidden></div><div id="tip" hidden></div><dialog id="dlg"></dialog>
+<script type="module" src="start.js"></script></body></html>
