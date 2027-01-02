@@ -186,3 +186,4 @@ figure text { fill: var(--mute); font: 12px system-ui; }
 .restchoice { grid-column: 2 / -1; display: flex; margin-bottom: 6px; border-color: var(--line); }
 .restchoice button { flex: 1; padding: 7px 4px; font-size: 14px; font-weight: 500; color: var(--mute); }
 .restchoice button[aria-pressed=true] { background: var(--soft); color: var(--ink); font-weight: 600; }
+#app { overflow-anchor: none; }

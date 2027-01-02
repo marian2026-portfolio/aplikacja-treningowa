@@ -13,7 +13,7 @@ async function draw(argument) {
   const view = await load(argument);
   app.innerHTML =
     dateBar(view) + sessionSection(view) +
-    (view.session ? '<div class="prog"><div class="line"><b id="count"></b><div class="meter" style="flex:1"><i id="fill"></i></div></div><div id="rest" class="rest" role="timer" aria-label="Przerwa"></div></div>' : restSection(view)) +
+    (view.session ? '<div class="prog"><div class="line"><b id="count"></b><div class="meter" style="flex:1"><i id="fill"></i></div></div><div id="rest" class="rest" hidden role="timer" aria-label="Przerwa"></div></div>' : restSection(view)) +
     view.items.map((item) => exerciseSection(view, item)).join("") +
     (view.session ? resetSection("sets", view.date) : "");
   showProgress(view);

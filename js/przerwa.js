@@ -43,6 +43,7 @@ export function stopRest(key = rest?.key) {
 /** Podłącza pasek na ekranie treningu. */
 export function showRest(element) {
   box = element;
+  box.hidden = !rest; // od razu właściwy stan, bez przewijania przy otwarciu ekranu
   box.onclick = (event) => {
     const action = event.target.closest("button")?.dataset.rest;
     if (action === "more") addTime(30);
@@ -82,10 +83,20 @@ function update() {
 
 function drawBox() {
   if (!box?.isConnected) return;
-  box.innerHTML = rest
-    ? `<span class="n" id="rest-time"></span><span class="mute sm" id="rest-label">${escape(rest.label)}</span>
-      <button class="btn lite" data-rest="more">+30 s</button><button class="btn lite" data-rest="skip">Pomiń</button><i id="rest-fill"></i>`
-    : '<span class="mute sm">Przerwa ruszy po zapisaniu serii</span>';
+  setVisible(Boolean(rest));
+  if (!rest) return;
+  box.classList.remove("over");
+  box.innerHTML = `<span class="n" id="rest-time"></span><span class="mute sm" id="rest-label">${escape(rest.label)}</span>
+      <button class="btn lite" data-rest="more">+30 s</button><button class="btn lite" data-rest="skip">Pomiń</button><i id="rest-fill"></i>`;
+}
+
+/** Pokazuje lub chowa pasek i przewija o tyle samo, żeby pola pod palcem nie przeskoczyły. */
+function setVisible(visible) {
+  if (box.hidden === !visible) return;
+  const content = box.parentElement.nextElementSibling;
+  const before = content?.getBoundingClientRect().top;
+  box.hidden = !visible;
+  if (content) scrollBy(0, content.getBoundingClientRect().top - before);
 }
 
 function render() {
