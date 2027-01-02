@@ -1,6 +1,6 @@
 // Dzięki temu plikowi aplikacja otwiera się bez internetu.
 // Przy zmianie wersji pobiera komplet nowych plików. Wyników nie dotyka, są w osobnej bazie.
-const VERSION = "hybrid-d3ac6a211e5e";
+const VERSION = "hybrid-c8d1af0af5d5";
 const FILES = [
   "./",
   "baza.json",
@@ -10,6 +10,8 @@ const FILES = [
   "icon.svg",
   "index.html",
   "js/baza.js",
+  "js/ekrany/czytanie-dodawanie.js",
+  "js/ekrany/czytanie.js",
   "js/ekrany/delegacje.js",
   "js/ekrany/historia.js",
   "js/ekrany/home-wykresy.js",
@@ -25,6 +27,7 @@ const FILES = [
   "js/kolko.js",
   "js/main.js",
   "js/nawigacja.js",
+  "js/openlibrary.js",
   "js/ui.js",
   "js/wykres.js",
   "lib/LICENSE-sql.js.txt",
@@ -53,7 +56,8 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  // Cudze strony, np. Open Library, idą prosto do internetu.
+  if (event.request.method !== "GET" || new URL(event.request.url).origin !== location.origin) return;
   event.respondWith((async () => {
     const cache = await caches.open(VERSION);
     return (await cache.match(event.request, { ignoreSearch: true })) ?? fetch(event.request);

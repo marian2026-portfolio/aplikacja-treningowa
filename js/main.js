@@ -11,6 +11,7 @@ import history from "./ekrany/historia.js";
 import instruction from "./ekrany/instrukcja.js";
 import settings from "./ekrany/ustawienia.js";
 import sleep from "./ekrany/sen.js";
+import reading from "./ekrany/czytanie.js";
 import trips from "./ekrany/delegacje.js";
 
 register("home", home);
@@ -21,6 +22,7 @@ register("historia", history);
 register("instrukcja", instruction);
 register("ustawienia", settings);
 register("sen", sleep);
+register("czytanie", reading);
 register("delegacje", trips);
 
 addEventListener("hashchange", draw);
