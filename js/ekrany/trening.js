@@ -2,6 +2,7 @@
 import { enqueue, getClock, query, transaction } from "../baza.js";
 import { addDays, DAYS, escape, inputValue, longDate, number, weekday, weekNumber } from "../format.js";
 import { draw as redraw } from "../nawigacja.js";
+import { changeRest, minutesSeconds, parseRest, showRest, startRest, stopRest } from "../przerwa.js";
 import { $, $$, app, guard, isEmpty, readFields, resetSection, showError } from "../ui.js";
 
 // Wybory zrobione, zanim powstał jakikolwiek zapis z tego dnia.
@@ -12,12 +13,16 @@ async function draw(argument) {
   const view = await load(argument);
   app.innerHTML =
     dateBar(view) + sessionSection(view) +
-    (view.session ? '<div class="prog"><div class="line"><b id="count"></b><div class="meter" style="flex:1"><i id="fill"></i></div></div></div>' : restSection(view)) +
+    (view.session ? '<div class="prog"><div class="line"><b id="count"></b><div class="meter" style="flex:1"><i id="fill"></i></div></div><div id="rest" class="rest" role="timer" aria-label="Przerwa"></div></div>' : restSection(view)) +
     view.items.map((item) => exerciseSection(view, item)).join("") +
     (view.session ? resetSection("sets", view.date) : "");
   showProgress(view);
   connect(view);
+  if (view.session && isToday(view)) showRest($("#rest"));
+  else $("#rest")?.remove();
 }
+
+const isToday = (view) => view.date === view.clock.today;
 
 /** Zbiera wszystko, co potrzebne do pokazania jednego dnia. */
 async function load(argument) {
@@ -110,7 +115,8 @@ function exerciseSection(view, item) {
   </section>`;
 }
 
-function setRow({ logs, previous }, item, setNo) {
+function setRow(view, item, setNo) {
+  const { logs, previous } = view;
   const log = logs.find((row) => row.exercise_id === item.id && row.set_no === setNo) ?? {};
   const last = previous.find((row) => row.exercise_id === item.id && row.set_no === setNo) ?? {};
   const label = (name) => `aria-label="${escape(`${item.name}, seria ${setNo}, ${name}`)}"`;
@@ -123,7 +129,19 @@ function setRow({ logs, previous }, item, setNo) {
     ${field("reps", 10000, item.unit)}
     ${item.uses_rir ? field("rir", 10, "RIR") : unused}
     <input class="note" data-k="note" ${label("uwagi")} placeholder="Uwagi" value="${escape(log.note)}">
+    ${isToday(view) ? restChoice(view, item, setNo) : ""}
   </div>`;
+}
+
+/** Krótka albo długa przerwa. Pojawia się tylko, gdy plan podaje widełki, np. 90–120 s. */
+function restChoice({ logs, previous }, item, setNo) {
+  const time = parseRest(item.rest);
+  if (!time || time.short === time.long) return "";
+  const inSet = (rows) => rows.find((row) => row.exercise_id === item.id && row.set_no === setNo)?.rest;
+  const lastToday = logs.filter((row) => row.exercise_id === item.id && row.set_no < setNo && row.rest).at(-1)?.rest;
+  const choice = inSet(logs) ?? lastToday ?? inSet(previous) ?? "long";
+  const button = (value, name) => `<button type="button" data-restchoice="${value}" aria-pressed="${choice === value}">${name} ${minutesSeconds(time[value])}</button>`;
+  return `<div class="seg restchoice" role="group" aria-label="Przerwa po serii ${setNo}">${button("short", "Krótka")}${button("long", "Długa")}</div>`;
 }
 
 function showProgress({ session, items }) {
@@ -159,12 +177,48 @@ function connect(view) {
       $("input", button.previousElementSibling).focus();
     };
   });
-  app.onchange = (event) => saveSet(view, event);
+  $$(".ex").forEach((section) => section.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-restchoice]");
+    if (button) chooseRest(view, button);
+  }));
+  app.onchange = (event) => {
+    const row = event.target.closest(".set[data-e]");
+    if (row) saveSet(view, row);
+  };
 }
 
-function saveSet(view, event) {
-  const row = event.target.closest(".set[data-e]");
-  if (!row) return;
+// ---------- Przerwa ----------
+
+const chosenRest = (row) => $('[data-restchoice][aria-pressed="true"]', row)?.dataset.restchoice ?? null;
+const restKey = (view, row) => `${view.date}/${row.dataset.e}/${row.dataset.n}`;
+
+function restSeconds(view, row) {
+  const item = view.items.find((entry) => entry.id === Number(row.dataset.e));
+  return parseRest(item.rest)?.[chosenRest(row) ?? "long"] ?? null;
+}
+
+/** Wybór obowiązuje też w kolejnych, jeszcze niezrobionych seriach tego ćwiczenia. */
+function chooseRest(view, button) {
+  const row = button.closest(".set");
+  const later = $$(`.set[data-e="${row.dataset.e}"]:not(.done)`).filter((other) => Number(other.dataset.n) > Number(row.dataset.n));
+  for (const changed of [row, ...later]) {
+    $$("[data-restchoice]", changed).forEach((other) => other.setAttribute("aria-pressed", other.dataset.restchoice === button.dataset.restchoice));
+  }
+  changeRest(restKey(view, row), restSeconds(view, row));
+  if (row.classList.contains("done")) saveSet(view, row);
+}
+
+function startRestAfter(view, row) {
+  const seconds = restSeconds(view, row);
+  const planned = view.items.reduce((sum, item) => sum + item.sets, 0);
+  if (!seconds || $$(".set.done").length >= planned) return; // po ostatniej serii treningu nie ma na co czekać
+  const item = view.items.find((entry) => entry.id === Number(row.dataset.e));
+  startRest({ key: restKey(view, row), label: `${item.name}, po serii ${row.dataset.n}`, seconds });
+}
+
+// ---------- Zapis ----------
+
+function saveSet(view, row) {
   let fields;
   try {
     fields = readFields(row);
@@ -175,6 +229,8 @@ function saveSet(view, event) {
   const key = [date, Number(row.dataset.e), Number(row.dataset.n)];
   const workoutId = "(SELECT id FROM workout WHERE date=?)";
 
+  const wasDone = row.classList.contains("done");
+  const isDone = fields.reps > 0;
   enqueue(guard(async () => {
     if (isEmpty(fields)) {
       await query(`UPDATE set_log SET deleted_at='puste' WHERE workout_id=${workoutId} AND exercise_id=? AND set_no=?`, ...key);
@@ -182,14 +238,17 @@ function saveSet(view, event) {
       await transaction([
         [`INSERT INTO workout(date, weekday, place) VALUES(?,?,?)
           ON CONFLICT(date) DO UPDATE SET weekday=excluded.weekday, place=excluded.place`, [date, sessionDay, place]],
-        [`INSERT INTO set_log(workout_id, exercise_id, set_no, weight, reps, rir, note) VALUES(${workoutId},?,?,?,?,?,?)
+        [`INSERT INTO set_log(workout_id, exercise_id, set_no, weight, reps, rir, note, rest) VALUES(${workoutId},?,?,?,?,?,?,?)
           ON CONFLICT(workout_id, exercise_id, set_no) DO UPDATE SET
-            weight=excluded.weight, reps=excluded.reps, rir=excluded.rir, note=excluded.note, deleted_at=NULL`,
-          [...key, fields.weight ?? null, fields.reps, fields.rir ?? null, fields.note]],
+            weight=excluded.weight, reps=excluded.reps, rir=excluded.rir, note=excluded.note,
+            rest=coalesce(excluded.rest, rest), deleted_at=NULL`,
+          [...key, fields.weight ?? null, fields.reps, fields.rir ?? null, fields.note, chosenRest(row)]],
       ]);
     }
-    row.classList.toggle("done", fields.reps > 0);
+    row.classList.toggle("done", isDone);
     showProgress(view);
+    if (isToday(view) && isDone && !wasDone) startRestAfter(view, row);
+    if (!isDone) stopRest(restKey(view, row));
   }));
 }
 
