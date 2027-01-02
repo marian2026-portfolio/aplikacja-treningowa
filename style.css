@@ -147,10 +147,9 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 .ask { border-color: var(--gold); }
 textarea { resize: vertical; display: block; line-height: 1.5; }
 .chapter { border-top: 1px solid var(--line); padding: 11px 0; }
-.chapter textarea, .finished > textarea { margin-top: 10px; }
-.finished > textarea { margin-bottom: 14px; }
+.chapter textarea { margin-top: 10px; }
+.finished > .note { margin-bottom: 14px; }
 .thought { margin-top: 16px; }
-.thought textarea { margin-top: 6px; }
 .result { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 0; color: var(--ink); }
 .result > span span { display: block; }
 .result:hover { background: var(--soft); }
@@ -160,3 +159,9 @@ textarea { resize: vertical; display: block; line-height: 1.5; }
 .chrow .btn { padding: 0; }
 button:disabled { opacity: .45; cursor: default; }
 textarea[data-note] { resize: none; overflow: hidden; }
+.note { position: relative; }
+.note p { margin: 0; padding-right: 44px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note .line { margin-top: 10px; }
+.pencil { position: absolute; top: -10px; right: -10px; width: 44px; height: 44px; padding: 13px; background: none; border: 0; color: var(--mute); }
+.pencil svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.pencil:hover { color: var(--ink); }

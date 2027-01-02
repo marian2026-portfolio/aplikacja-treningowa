@@ -1,6 +1,6 @@
 // Dzięki temu plikowi aplikacja otwiera się bez internetu.
 // Przy zmianie wersji pobiera komplet nowych plików. Wyników nie dotyka, są w osobnej bazie.
-const VERSION = "hybrid-d83fb3bd5ad1";
+const VERSION = "hybrid-c52019f8052f";
 const FILES = [
   "./",
   "baza.json",
