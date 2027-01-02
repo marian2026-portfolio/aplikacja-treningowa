@@ -8,7 +8,7 @@ const TOP = 12;
 const BOTTOM = 24; // miejsce na podpisy
 
 /** Zaokrągla zakres osi do ładnych kroków: 1, 2, 2,5, 5, 10... */
-function niceAxis(values, isLine) {
+function niceAxis(values, isLine, wholeNumbers) {
   let low = isLine ? Math.min(...values) : 0; // słupki zawsze od zera
   let high = Math.max(...values);
   if (isLine) {
@@ -19,7 +19,8 @@ function niceAxis(values, isLine) {
   if (high <= low) high = low + 1;
   const rough = (high - low) / 4;
   const power = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough);
+  const nice = [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough);
+  const step = wholeNumbers ? Math.max(1, Math.ceil(nice)) : nice;
   return { low: Math.floor(low / step) * step, high: Math.ceil(high / step - 1e-9) * step, step };
 }
 
@@ -33,14 +34,15 @@ function bar(x, bottom, width, height) {
   return `<path class="b" pointer-events="none" d="M${x - width / 2},${bottom}v${-(height - r)}q0,${-r} ${r},${-r}h${width - 2 * r}q${r},0 ${r},${r}v${height - r}z"/>`;
 }
 
-/** labels i values mają tę samą długość. null w values to brak danych. */
-export function chart({ title, unit, labels, values, type = "bar" }) {
+/** labels i values mają tę samą długość. null w values to brak danych. target rysuje poziomą linię celu,
+ * wholeNumbers pilnuje, żeby na osi nie było ułamków (np. przy liczbie książek). */
+export function chart({ title, unit, tipUnit = unit, labels, values, type = "bar", target = null, wholeNumbers = false }) {
   const known = values.filter((value) => value != null);
   if (!known.length) {
     return `<figure><h3>${escape(title)}</h3><div class="empty">Brak danych w tym okresie</div></figure>`;
   }
   const isLine = type === "line";
-  const axis = niceAxis(known, isLine);
+  const axis = niceAxis(target ? [...known, target] : known, isLine, wholeNumbers);
   const plotHeight = HEIGHT - TOP - BOTTOM;
   const slot = (WIDTH - LEFT - 6) / labels.length;
   const x = (index) => LEFT + slot * (index + 0.5);
@@ -65,12 +67,14 @@ export function chart({ title, unit, labels, values, type = "bar" }) {
   const barWidth = Math.min(26, Math.max(3, slot - 2));
   values.forEach((value, i) => {
     if (value == null) return;
-    const tip = `${labels[i]}: ${number(value)} ${unit}`;
+    const tip = `${labels[i]}: ${number(value)} ${tipUnit}`.trim();
     parts.push(`<rect class="hit" x="${x(i) - slot / 2}" y="${TOP}" width="${slot}" height="${plotHeight}" data-tip="${escape(tip)}"/>`);
     parts.push(isLine
       ? `<circle class="pt" cx="${x(i)}" cy="${y(value)}" r="5" pointer-events="none"/>`
       : bar(x(i), y(axis.low), barWidth, y(axis.low) - y(value)));
   });
+
+  if (target) parts.push(`<line class="target" x1="${LEFT}" x2="${WIDTH}" y1="${y(target)}" y2="${y(target)}"/>`);
 
   const description = values.map((value, i) => (value == null ? null : `${labels[i]} ${number(value)}`)).filter(Boolean).join(", ");
   return `<figure>

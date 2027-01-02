@@ -1,11 +1,12 @@
 // Czytanie: obecna książka, rok czytania i lista do dokończenia.
-// Adresy: #czytanie, #czytanie/rok, #czytanie/rok-2026, #czytanie/lista, #czytanie/dodaj, #czytanie/rozdzialy-5
+// Adresy: #czytanie, #czytanie/rok, #czytanie/rok-2026, #czytanie/lista, #czytanie/statystyki, #czytanie/dodaj, #czytanie/rozdzialy-5
 import { getClock, query, transaction } from "../baza.js";
 import { addDays, escape, number, plural, shortDate } from "../format.js";
 import { connectNumberWheel, numberWheelHtml } from "../kolko.js";
 import { draw as redraw } from "../nawigacja.js";
 import { $, $$, app, autoGrow, guard, toast } from "../ui.js";
 import { drawAddBook, drawChapters } from "./czytanie-dodawanie.js";
+import { drawStats, pickYear, yearBar } from "./czytanie-statystyki.js";
 
 const MAX_PAGES_AT_ONCE = 150;
 const DEFAULT_PAGES = 10;
@@ -17,9 +18,10 @@ async function draw(argument = "") {
   if (view === "rozdzialy") return drawChapters(Number(value));
 
   const tab = (key, label) => `<a href="#czytanie${key ? "/" + key : ""}" ${view === key ? 'aria-current="page"' : ""}>${label}</a>`;
-  app.innerHTML = `<div class="seg tabs">${tab("", "Teraz")}${tab("rok", "Rok")}${tab("lista", "Do dokończenia")}</div><div id="view"></div>`;
+  app.innerHTML = `<div class="seg tabs">${tab("", "Teraz")}${tab("rok", "Rok")}${tab("lista", "Do dokończenia")}${tab("statystyki", "Statystyki")}</div><div id="view"></div>`;
   if (view === "rok") return drawYear(value);
   if (view === "lista") return drawPaused();
+  if (view === "statystyki") return drawStats(value);
   return drawCurrent();
 }
 
@@ -230,17 +232,15 @@ function showNoteCount(section) {
 
 async function drawYear(selected) {
   const { today } = await getClock();
-  const thisYear = today.slice(0, 4);
-  const year = /^\d{4}$/.test(selected ?? "") && selected <= thisYear ? selected : thisYear;
+  const { year, thisYear } = pickYear(selected, today);
   const [books, chapters, [total]] = await transaction([
-    ["SELECT * FROM v_book WHERE status='finished' AND strftime('%Y', finished_on)=? ORDER BY finished_on DESC, id DESC", [year]],
+    ["SELECT * FROM v_book WHERE status='finished' AND strftime('%Y', finished_on)=? ORDER BY finished_on DESC, id DESC", [String(year)]],
     ["SELECT * FROM v_chapter WHERE status='finished' ORDER BY first_page IS NULL, first_page, position", []],
-    ["SELECT coalesce(sum(r.pages), 0) pages, count(DISTINCT r.date) days FROM reading r JOIN v_book b ON b.id=r.book_id WHERE r.deleted_at IS NULL AND strftime('%Y', r.date)=?", [year]],
+    ["SELECT coalesce(sum(r.pages), 0) pages, count(DISTINCT r.date) days FROM reading r JOIN v_book b ON b.id=r.book_id WHERE r.deleted_at IS NULL AND strftime('%Y', r.date)=?", [String(year)]],
   ]);
-  const next = year < thisYear ? `<a class="btn lite" href="#czytanie/rok-${Number(year) + 1}" aria-label="Następny rok">›</a>` : '<span style="width:44px"></span>';
   const stat = (value, label) => `<div><span class="n">${number(value, 0)}</span><span class="mute sm">${label}</span></div>`;
 
-  $("#view").innerHTML = `<div class="dnav"><a class="btn lite" href="#czytanie/rok-${Number(year) - 1}" aria-label="Poprzedni rok">‹</a><b>Rok ${year}</b>${next}</div>
+  $("#view").innerHTML = `${yearBar("rok", year, thisYear)}
     <section class="stats">${stat(books.length, plural(books.length, "książka", "książki", "książek"))}${stat(total.pages, plural(total.pages, "strona", "strony", "stron"))}${stat(total.days, plural(total.days, "dzień", "dni", "dni") + " z książką")}</section>
     ${books.map((book) => finishedBook(book, chapters.filter((chapter) => chapter.book_id === book.id))).join("") || `<section><p class="mute">${year === thisYear ? "Pierwsza skończona książka pojawi się tutaj." : "W tym roku nie ma skończonych książek."}</p></section>`}`;
   connectReadableNotes();
