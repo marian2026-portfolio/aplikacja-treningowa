@@ -4,7 +4,7 @@ import { getClock, query, transaction } from "../baza.js";
 import { addDays, escape, number, plural, shortDate } from "../format.js";
 import { connectNumberWheel, numberWheelHtml } from "../kolko.js";
 import { draw as redraw } from "../nawigacja.js";
-import { $, $$, app, guard, toast } from "../ui.js";
+import { $, $$, app, autoGrow, guard, toast } from "../ui.js";
 import { drawAddBook, drawChapters } from "./czytanie-dodawanie.js";
 
 const MAX_PAGES_AT_ONCE = 150;
@@ -143,10 +143,10 @@ const undoLastPages = (bookId) => transaction([
 // ---------- Przemyślenia ----------
 // Tekst zapisuje się też sam po wyjściu z pola, więc nie zginie przy przełączeniu aplikacji.
 
-const noteField = (chapter) => `<textarea rows="4" data-note="chapter" data-id="${chapter.id}" aria-label="Przemyślenia: ${escape(chapter.title)}"
+const noteField = (chapter, rows = 4) => `<textarea rows="${rows}" data-note="chapter" data-id="${chapter.id}" aria-label="Przemyślenia: ${escape(chapter.title)}"
   placeholder="Co z tego rozdziału chcesz zapamiętać?">${escape(chapter.note)}</textarea>`;
 
-const finalNoteField = (book) => `<textarea rows="8" data-note="book" data-id="${book.id}" aria-label="Przemyślenia o książce ${escape(book.title)}"
+const finalNoteField = (book, rows = 8) => `<textarea rows="${rows}" data-note="book" data-id="${book.id}" aria-label="Przemyślenia o książce ${escape(book.title)}"
   placeholder="O czym była? Co zmieniasz po tej książce?">${escape(book.note)}</textarea>`;
 
 const noteButtons = (kind, id) => `<div class="line" style="margin-top:10px"><button class="btn main" data-done>Zapisz</button>
@@ -161,7 +161,10 @@ const finalNoteForm = (book) => `<section class="ask"><div class="bookhead">${co
 function connectNotes() {
   const tables = { chapter: "chapter", book: "book" };
   const save = (field) => query(`UPDATE ${tables[field.dataset.note]} SET note=? WHERE id=?`, field.value.trim(), Number(field.dataset.id));
-  $$("[data-note]").forEach((field) => (field.onchange = guard(() => save(field))));
+  $$("[data-note]").forEach((field) => {
+    autoGrow(field);
+    field.onchange = guard(() => save(field));
+  });
   $$("[data-done]").forEach((button) => {
     button.onclick = guard(async () => {
       const field = $("textarea", button.closest("section"));
@@ -203,11 +206,11 @@ async function drawYear(selected) {
 }
 
 function finishedBook(book, chapters) {
-  const details = chapters.map((chapter) => `<div class="thought"><b>${escape(chapter.title)}</b>${noteField(chapter)}</div>`).join("");
+  const details = chapters.map((chapter) => `<div class="thought"><b>${escape(chapter.title)}</b>${noteField(chapter, 1)}</div>`).join("");
   return `<section class="finished">
     <div class="bookhead">${cover(book)}<div><h2>${escape(book.title)}</h2><p class="mute">${escape(book.author)}</p>
       <p class="mute sm">${pagesText(book.pages)}, skończona ${shortDate(book.finished_on)}</p></div></div>
-    ${finalNoteField(book)}
+    ${finalNoteField(book, 1)}
     <details><summary>${chapters.length ? `Rozdziały i przemyślenia (${chapters.filter((chapter) => chapter.note).length} z ${chapters.length})` : "Więcej"}</summary>
       ${details || '<p class="mute" style="margin-top:12px">Ta książka nie miała wpisanych rozdziałów.</p>'}
       <button class="btn bad" data-remove="${book.id}" style="margin-top:14px">Usuń książkę</button></details>

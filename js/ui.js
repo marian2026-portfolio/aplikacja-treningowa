@@ -78,6 +78,24 @@ export function readFields(parent) {
 
 export const isEmpty = (fields) => Object.values(fields).every((value) => value == null || value === "");
 
+/** Pole tekstowe, które zawsze ma wysokość swojego tekstu (ale nie mniej niż rows). */
+export function autoGrow(field) {
+  const fit = () => {
+    const scroll = scrollY;
+    field.style.height = "auto";
+    field.style.height = field.scrollHeight + field.offsetHeight - field.clientHeight + "px";
+    if (scrollY !== scroll) scrollTo(0, scroll);
+  };
+  field.addEventListener("input", fit);
+  // Szerokość zmienia się przy obrocie telefonu i przy rozwinięciu ukrytej części.
+  let width = 0;
+  new ResizeObserver(() => {
+    if (field.offsetWidth === width) return;
+    width = field.offsetWidth;
+    if (width) fit();
+  }).observe(field);
+}
+
 // ---------- Reset ----------
 // Reset tylko ukrywa wiersze (deleted_at), dlatego da się go cofnąć.
 

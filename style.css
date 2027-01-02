@@ -159,3 +159,4 @@ textarea { resize: vertical; display: block; line-height: 1.5; }
 .chrow { display: grid; grid-template-columns: 1fr 92px 44px; gap: 8px; margin-bottom: 8px; }
 .chrow .btn { padding: 0; }
 button:disabled { opacity: .45; cursor: default; }
+textarea[data-note] { resize: none; overflow: hidden; }
