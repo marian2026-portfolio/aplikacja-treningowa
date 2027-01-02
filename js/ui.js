@@ -96,6 +96,39 @@ export function autoGrow(field) {
   }).observe(field);
 }
 
+// ---------- Sekcje rozwijane ----------
+// To, co rozwinięte, zapamiętuje urządzenie. To wygoda, nie dane, więc nie trafia do bazy.
+
+const FOLDS_KEY = "rozwiniete";
+
+function openFolds() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(FOLDS_KEY)) ?? []);
+  } catch {
+    return new Set();
+  }
+}
+
+/** Sekcja z nagłówkiem do klikania. hint to krótka informacja widoczna też po zwinięciu. */
+export const foldSection = (name, title, content, hint = "") => `<section>
+  <details data-fold="${name}" ${openFolds().has(name) ? "open" : ""}><summary><h2>${title}</h2><span class="mute sm hint">${hint}</span></summary>
+  <div class="foldbody">${content}</div></details></section>`;
+
+export function connectFolds() {
+  $$("[data-fold]").forEach((details) => {
+    details.ontoggle = () => {
+      const folds = openFolds();
+      if (details.open) folds.add(details.dataset.fold);
+      else folds.delete(details.dataset.fold);
+      try {
+        localStorage.setItem(FOLDS_KEY, JSON.stringify([...folds]));
+      } catch {
+        // bez pamięci przeglądarki sekcje po prostu startują zwinięte
+      }
+    };
+  });
+}
+
 // ---------- Reset ----------
 // Reset tylko ukrywa wiersze (deleted_at), dlatego da się go cofnąć.
 

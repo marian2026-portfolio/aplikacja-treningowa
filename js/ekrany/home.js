@@ -2,7 +2,7 @@
 import { query, transaction } from "../baza.js";
 import { addDays, DAYS, DAYS_SHORT, escape, inputValue, longDate, number, plural, shortDate, weekday } from "../format.js";
 import { draw as redraw } from "../nawigacja.js";
-import { $, app, guard, readNumber, toast } from "../ui.js";
+import { $, app, connectFolds, foldSection, guard, readNumber, toast } from "../ui.js";
 import { tonightCard } from "./sen-propozycja.js";
 import { chartsSection, connectCharts } from "./home-wykresy.js";
 
@@ -33,6 +33,7 @@ async function draw() {
     keyTestsSection(tests) + chartsSection(trained) + recordsSection(records);
 
   $("#weigh").onsubmit = guard((event) => saveWeight(event, clock.today));
+  connectFolds();
   connectCharts(clock.today);
 }
 
@@ -114,16 +115,17 @@ function statsSection(tests, workouts, averageKg, todayKg) {
 function musclesSection(muscles) {
   const rows = muscles.map(({ muscle, done, planned }) => `<tr><td>${escape(muscle)}</td><td class="n">${done}</td><td class="n mute">${planned}</td>
     <td><div class="meter"><i style="width:${Math.min(100, (done / planned) * 100)}%"></i></div></td></tr>`).join("");
-  return `<section><h2>Serie na partię w tym tygodniu</h2><table>
-    <tr><th>Partia</th><th class="r">Zrobione</th><th class="r">Plan</th><th></th></tr>${rows}</table></section>`;
+  const sum = (key) => muscles.reduce((total, row) => total + row[key], 0);
+  return foldSection("partie", "Serie na partię", `<p class="mute sm">W tym tygodniu, od poniedziałku.</p><table>
+    <tr><th>Partia</th><th class="r">Zrobione</th><th class="r">Plan</th><th></th></tr>${rows}</table>`, `${sum("done")} z ${sum("planned")}`);
 }
 
 function nextTestsSection(tests) {
   const date = tests.map((test) => test.next_date).filter(Boolean).sort()[0];
-  if (!date) return "<section><h2>Najbliższe testy</h2></section>";
+  if (!date) return "";
   const rows = tests.filter((test) => test.next_date === date).map((test) => `<tr>
     <td>${escape(test.name)} ${test.overdue ? '<span class="tag">zaległy</span>' : ""}</td><td class="mute r">${escape(test.enter)}</td></tr>`).join("");
-  return `<section><h2>Najbliższe testy</h2><p><b>${DAYS[weekday(date)]}, ${longDate(date)}</b></p><table>${rows}</table></section>`;
+  return foldSection("testy", "Najbliższe testy", `<p><b>${DAYS[weekday(date)]}, ${longDate(date)}</b></p><table>${rows}</table>`, longDate(date));
 }
 
 function keyTestsSection(tests) {
@@ -134,9 +136,9 @@ function keyTestsSection(tests) {
       <td class="n">${number(test.first_score, 2)}</td><td class="n">${number(test.last_score, 2)}</td><td class="n">${number(test.record, 2)}</td>
       <td class="n">${changeText}</td><td class="hide">${shortDate(test.next_date)}</td></tr>`;
   }).join("");
-  return `<section><h2>Kluczowe wskaźniki</h2><div class="scroll"><table>
+  return foldSection("wskazniki", "Kluczowe wskaźniki", `<div class="scroll"><table>
     <tr><th>Test</th><th class="r">Start</th><th class="r">Ostatni</th><th class="r">Rekord</th><th class="r">Zmiana</th><th class="hide">Następny</th></tr>
-    ${rows}</table></div></section>`;
+    ${rows}</table></div>`);
 }
 
 function recordsSection(records) {
@@ -144,8 +146,7 @@ function recordsSection(records) {
     <td class="n">${number(row.best_reps, 2)} <span class="mute sm">${escape(row.unit)}</span></td><td class="n">${row.sets}</td><td class="r">${shortDate(row.last_date)}</td></tr>`).join("");
   const table = `<div class="scroll"><table><tr><th>Ćwiczenie</th><th class="r">Ciężar, kg</th><th class="r">Szac. 1RM</th>
     <th class="r">Najlepszy wynik</th><th class="r">Serie</th><th class="r">Ostatnio</th></tr>${rows}</table></div>`;
-  return `<section><details><summary><h2>Rekordy wszystkich ćwiczeń</h2></summary>
-    ${records.length ? table : '<p class="mute" style="margin-top:12px">Pojawią się po pierwszym zapisanym treningu.</p>'}</details></section>`;
+  return foldSection("rekordy", "Rekordy wszystkich ćwiczeń", records.length ? table : '<p class="mute">Pojawią się po pierwszym zapisanym treningu.</p>');
 }
 
 export default { title: "Hybrid Explosive", draw };

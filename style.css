@@ -169,3 +169,6 @@ textarea[data-note] { resize: none; overflow: hidden; }
 .charts .target, .target { stroke: var(--gold); stroke-width: 2; stroke-dasharray: 6 5; }
 figure svg { width: 100%; height: auto; display: block; }
 figure text { fill: var(--mute); font: 12px system-ui; }
+.two { align-items: start; }
+.hint { margin-left: auto; white-space: nowrap; }
+.foldbody { margin-top: 14px; }
