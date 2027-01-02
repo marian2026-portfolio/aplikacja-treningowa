@@ -24,12 +24,13 @@ async function load(argument) {
   const clock = await getClock();
   const valid = /^\d{4}-\d\d-\d\d$/.test(argument ?? "") && argument <= clock.today;
   const date = valid ? argument : clock.today;
-  const [[workout], sessions, logs] = await transaction([
+  const [[workout], sessions, logs, trips] = await transaction([
     ["SELECT * FROM workout WHERE date=?", [date]],
     ["SELECT * FROM session ORDER BY weekday", []],
     [`SELECT s.*, e.name, e.unit, e.uses_weight, e.uses_rir, e.how_to
       FROM set_log s JOIN exercise e ON e.id=s.exercise_id JOIN workout w ON w.id=s.workout_id
       WHERE w.date=? AND s.deleted_at IS NULL ORDER BY s.id`, [date]],
+    ["SELECT id FROM trip WHERE deleted_at IS NULL AND ? BETWEEN from_date AND to_date", [date]],
   ]);
 
   const day = weekday(date);
@@ -37,7 +38,7 @@ async function load(argument) {
   const isRestDay = day === 7 || (day === 6 && week % 2 === 0);
   const planned = workout && (logs.length || !isRestDay) ? workout.weekday : isRestDay ? 0 : day;
   const sessionDay = chosenSession[date] ?? planned;
-  const place = chosenPlace[date] ?? workout?.place ?? "gym";
+  const place = chosenPlace[date] ?? (logs.length ? workout.place : trips.length ? "travel" : "gym");
   const session = sessions.find((item) => item.weekday === sessionDay);
 
   const items = await loadItems(session, place, logs);

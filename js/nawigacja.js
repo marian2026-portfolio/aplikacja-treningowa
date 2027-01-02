@@ -19,7 +19,7 @@ export async function draw() {
 
   app.onchange = null;
   document.querySelector("#title").textContent = screen.title;
-  for (const link of document.querySelectorAll("#tabs a")) {
+  for (const link of document.querySelectorAll("#tabs a, #drawer a")) {
     const active = link.hash === "#" + key;
     link.classList.toggle("on", active);
     if (active) link.setAttribute("aria-current", "page");

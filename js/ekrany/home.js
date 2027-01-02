@@ -3,12 +3,13 @@ import { query, transaction } from "../baza.js";
 import { addDays, DAYS, DAYS_SHORT, escape, inputValue, longDate, number, plural, shortDate, weekday } from "../format.js";
 import { draw as redraw } from "../nawigacja.js";
 import { $, app, guard, readNumber, toast } from "../ui.js";
+import { tonightCard } from "./sen-propozycja.js";
 import { chartsSection, connectCharts } from "./home-wykresy.js";
 
 const KEY_TESTS = ["Back squat", "Trap bar deadlift", "Podciąganie", "Dips", "Box jump", "Broad jump", "Rzut rotacyjny – prawa", "Sprint 10 m", "Rower 12 min"];
 
 async function draw() {
-  const [[clock], week, [total], [average], [todayWeight], muscles, tests, records, trained, sessions] = await transaction([
+  const [[clock], week, [total], [average], [todayWeight], muscles, tests, records, trained, sessions, [tonight], [todayNight]] = await transaction([
     ["SELECT * FROM v_clock", []],
     ["SELECT weekday FROM v_workout WHERE monday=(SELECT monday FROM v_clock)", []],
     ["SELECT count(*) n FROM v_workout", []],
@@ -20,11 +21,13 @@ async function draw() {
     ["SELECT * FROM v_exercise_record ORDER BY last_date DESC, name", []],
     ["SELECT DISTINCT exercise_id id, name FROM v_set ORDER BY name", []],
     ["SELECT * FROM session", []],
+    ["SELECT * FROM v_sleep_tonight", []],
+    ["SELECT date FROM v_night, v_clock WHERE date=today", []],
   ]);
   const doneDays = new Set(week.map((workout) => workout.weekday));
 
   app.innerHTML =
-    todaySection(clock, sessions, tests, doneDays) +
+    todaySection(clock, sessions, tests, doneDays) + tonightCard(tonight, { askForNight: !todayNight }) +
     statsSection(tests, total.n, average.kg, todayWeight?.kg) +
     `<div class="two">${musclesSection(muscles)}${nextTestsSection(tests)}</div>` +
     keyTestsSection(tests) + chartsSection(trained) + recordsSection(records);

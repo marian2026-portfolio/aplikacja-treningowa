@@ -35,6 +35,13 @@ export function number(value, decimals = 1) {
 /** Liczba do wstawienia w pole: brak -> puste, bez spacji w tysiącach */
 export const inputValue = (value) => (value == null ? "" : number(value, 2).replace(/\s/g, ""));
 
+/** Minuty od północy -> "6:30" */
+export const clockTime = (minutes) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+/** Godziny zaśnięcia baza liczy od południa (patrz v_night), tu wracamy do zwykłego zegara. */
+export const asleepTime = (position) => clockTime((position + 720) % 1440);
+/** 450 -> "7 h 30 min" */
+export const duration = (minutes) => `${Math.floor(minutes / 60)} h` + (minutes % 60 ? ` ${Math.round(minutes % 60)} min` : "");
+
 /** plural(3, "seria", "serie", "serii") -> "serie" */
 export function plural(n, one, few, many) {
   if (n === 1) return one;

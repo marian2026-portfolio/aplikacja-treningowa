@@ -10,6 +10,8 @@ import tests from "./ekrany/testy.js";
 import history from "./ekrany/historia.js";
 import instruction from "./ekrany/instrukcja.js";
 import settings from "./ekrany/ustawienia.js";
+import sleep from "./ekrany/sen.js";
+import trips from "./ekrany/delegacje.js";
 
 register("home", home);
 register("trening", training);
@@ -18,6 +20,8 @@ register("testy", tests);
 register("historia", history);
 register("instrukcja", instruction);
 register("ustawienia", settings);
+register("sen", sleep);
+register("delegacje", trips);
 
 addEventListener("hashchange", draw);
 addEventListener("unhandledrejection", (event) => showError(event.reason));
@@ -49,8 +53,25 @@ $("#more").onclick = (event) => {
   toggleMenu($("#menu").hidden);
 };
 document.addEventListener("click", () => toggleMenu(false));
+
+// Panel boczny z modułami. Nowy moduł to nowy link w index.html, w <nav id="drawer">.
+function toggleDrawer(open) {
+  $("#drawer").inert = !open;
+  $("#drawer").classList.toggle("open", open);
+  $("#shade").hidden = !open;
+  $("#open-drawer").setAttribute("aria-expanded", open);
+  if (open) $("#drawer a").focus({ preventScroll: true });
+}
+$("#open-drawer").onclick = () => toggleDrawer($("#drawer").inert);
+$("#shade").onclick = () => toggleDrawer(false);
+$("#drawer").addEventListener("click", (event) => {
+  if (event.target.closest("a")) toggleDrawer(false);
+});
+
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") toggleMenu(false);
+  if (event.key !== "Escape") return;
+  toggleMenu(false);
+  toggleDrawer(false);
 });
 
 // Dymek z wartością nad słupkiem lub punktem wykresu.

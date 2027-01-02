@@ -4,6 +4,7 @@
 const STORE = "pliki";
 const CURRENT = "trening.db";
 const PREVIOUS = "trening-poprzednia.db";
+const BEFORE_UPDATE = "przed-aktualizacja.db";
 
 // ---------- Pamięć telefonu ----------
 
@@ -77,6 +78,8 @@ async function start() {
   definition = await (await fetch("baza.json")).json();
   const saved = await readFile(CURRENT);
   database = new SQL.Database(saved);
+  const newest = Math.max(...definition.migrations.map((migration) => migration.number));
+  if (saved && run(database, "PRAGMA user_version")[0].user_version < newest) await writeFiles({ [BEFORE_UPDATE]: saved });
   updateDatabase(database, definition);
   await save();
   navigator.storage?.persist?.(); // prosi system, żeby nie usuwał danych
